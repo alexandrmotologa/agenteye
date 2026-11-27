@@ -1,6 +1,24 @@
-# agenteye
+<p align="center">
+  <img src="docs/images/logo.png?raw=true" alt="agenteye Logo" width="130" style="border-radius: 24px;" />
+</p>
+
+<h1 align="center">agenteye</h1>
+
+<p align="center">
+  <a href="https://github.com/alexandrmotologa/agenteye/actions"><img src="https://img.shields.io/github/actions/workflow/status/alexandrmotologa/agenteye/ci.yml?branch=main&style=flat-square" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go" alt="Go 1.24+" />
+  <img src="https://img.shields.io/badge/Playwright-TypeScript-2EAD33?style=flat-square&logo=playwright" alt="Playwright TypeScript" />
+  <img src="https://img.shields.io/badge/RSS_Memory-%3C25MB-10B981?style=flat-square" alt="Memory under 25MB RSS" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License" />
+</p>
 
 `agenteye` is a Go CLI and Chrome DevTools Protocol (CDP) agent that turns natural language test stories into TypeScript Playwright scripts, audits pages for visual and runtime defects, and repairs broken selectors when UI code changes in CI.
+
+## Live Demo
+
+<p align="center">
+  <img src="docs/images/agenteye_demo.gif?raw=true" alt="agenteye Cockpit Live Demo" width="900" />
+</p>
 
 ## Capabilities
 
@@ -10,6 +28,26 @@
 - **Multi-viewport visual, WCAG, and runtime audit**: Checks `390x844`, `1440x900`, `1920x1080`, or custom viewports for single-line button/tab wrapping, overlapping interactive elements, clipped text, horizontal overflow, WCAG 2.1 contrast ratios, console errors, JS exceptions, and HTTP `>= 400` responses, with managed baselines and JSON, SARIF, or HTML export (`pkg/audit`).
 - **Autonomous self-healing and animated GIF diffs**: Intercepts Playwright timeouts, strict-mode duplicate locator errors, and stability errors, replays steps in Chrome up to the failing line, relocates the changed element, patches TypeScript files in-place (`pkg/healer/ast_patcher.go`), verifies the suite passes, encodes a pure Go before/after GIF (`pkg/audit/gif.go`), stores history in `.agenteye/memory.json`, and opens a GitHub Pull Request (`pkg/healer/github.go`).
 - **Embedded Web Cockpit and MCP server**: Serves a live canvas stream with remote click/type control, bounding-box inspection, defect tables, and the Self-Healing Diff Studio on port `8484` (`pkg/cockpit`), and exposes `agenteye` tools to external coding agents over MCP stdio (`agenteye mcp`).
+
+## Cockpit Screenshots
+
+### Live Canvas, Bounding-Box Inspection, and Playwright Synthesis
+
+![agenteye Cockpit Live Synthesis](docs/images/cockpit_synthesis.png?raw=true)
+
+### Multi-Viewport Layout, WCAG, and Runtime Defect Audit
+
+![agenteye Cockpit Visual Defects](docs/images/cockpit_defects.png?raw=true)
+
+### Autonomous Self-Healing Diff Studio (Code Diff + Before/After GIF)
+
+![agenteye Cockpit Self-Healing Diff Studio](docs/images/cockpit_healing.png?raw=true)
+
+### Responsive Mobile Layout (390x844)
+
+<p align="center">
+  <img src="docs/images/cockpit_mobile.png?raw=true" alt="agenteye Cockpit Mobile 390x844" width="360" />
+</p>
 
 ## Requirements
 
@@ -107,7 +145,7 @@ pkg/bench/           Synthetic UI locator mutation recovery benchmark
 pkg/config/          Project-level .agenteye/config.json loader and initializer
 pkg/telemetry/       Cross-platform OS RSS and Go heap memory sampler
 examples/shop-e2e/   Self-contained demo web app and Playwright E2E fixture
-docs/                Architecture notes and full CLI reference
+docs/                Architecture notes, CLI reference, and visual assets
 ```
 
 ## Documentation

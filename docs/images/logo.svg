@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+
+    <linearGradient id="cyan-optics" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5ff" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+
+    <linearGradient id="amber-beak" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  <!-- Luxury White Squircle Container -->
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)" filter="url(#subtle-shadow)">
+
+      <!-- Hexagonal Architectural Gateway Frame -->
+      <polygon points="
+        0,-390
+        338,-195
+        338,195
+        0,390
+        -338,195
+        -338,-195
+      " fill="none" stroke="#0f172a" stroke-width="40" stroke-linejoin="round" />
+
+      <polygon points="
+        0,-352
+        305,-176
+        305,176
+        0,352
+        -305,176
+        -305,-176
+      " fill="none" stroke="#00f5ff" stroke-width="4" opacity="0.4" stroke-dasharray="16, 12" />
+
+      <!-- Watertight Solid Base Silhouette (Sentinel Owl cleanly framed inside hex) -->
+      <path d="
+        M 0,-212
+        L 76,-196
+        L 182,-234
+        L 192,-128
+        L 234,-18
+        L 218,128
+        L 142,232
+        L 0,282
+        L -142,232
+        L -218,128
+        L -234,-18
+        L -192,-128
+        L -182,-234
+        L -76,-196
+        Z
+      " fill="#0b0f19" />
+
+      <!-- Crown & Swept Owl Feather Tufts (Plumicorns sweeping outward horizontally) -->
+      <polygon points="0,-212 -76,-196 0,-118" fill="#1e293b" />
+      <polygon points="0,-212 76,-196 0,-118" fill="#334155" />
+
+      <polygon points="-76,-196 -182,-234 -136,-132" fill="#475569" />
+      <polygon points="-182,-234 -192,-128 -136,-132" fill="#1e293b" />
+      <polygon points="76,-196 182,-234 136,-132" fill="#64748b" />
+      <polygon points="182,-234 192,-128 136,-132" fill="#334155" />
+
+      <!-- Heart-Shaped Owl Facial Disc Upper Brows -->
+      <polygon points="0,-118 -76,-196 -136,-132 -36,-62" fill="#475569" />
+      <polygon points="0,-118 76,-196 136,-132 36,-62" fill="#64748b" />
+
+      <!-- Outer Facial Disc Ruff (Wide feathered owl cheeks) -->
+      <polygon points="-136,-132 -192,-128 -234,-18 -174,18 -148,-62" fill="#334155" />
+      <polygon points="136,-132 192,-128 234,-18 174,18 148,-62" fill="#475569" />
+
+      <polygon points="-234,-18 -218,118 -138,94 -174,18" fill="#1e293b" />
+      <polygon points="234,-18 218,118 138,94 174,18" fill="#334155" />
+
+      <!-- Inner Silver-Slate Facial Disc Highlight Ring -->
+      <polygon points="-174,18 -138,94 -22,62 -46,-12" fill="#64748b" />
+      <polygon points="174,18 138,94 22,62 46,-12" fill="#94a3b8" />
+
+      <!-- Deep Ocular Sockets (Large owl orbital frames) -->
+      <polygon points="-36,-62 -136,-132 -174,18 -130,52 -36,14" fill="#0f172a" />
+      <polygon points="36,-62 136,-132 174,18 130,52 36,14" fill="#0f172a" />
+
+      <!-- Owl Predator Almond Optics (Electric Cyan Iris) -->
+      <polygon points="-48,-46 -132,-88 -154,-8 -118,32 -52,8" fill="url(#cyan-optics)" />
+      <polygon points="48,-46 132,-88 154,-8 118,32 52,8" fill="url(#cyan-optics)" />
+
+      <!-- Focused Vertical Slit Pupils -->
+      <polygon points="-106,-60 -94,-56 -100,12 -112,8" fill="#0b0f19" />
+      <polygon points="106,-60 94,-56 100,12 112,8" fill="#0b0f19" />
+
+      <!-- Sharp Specular Catchlights -->
+      <polygon points="-128,-66 -114,-60 -122,-46 -134,-54" fill="#ffffff" opacity="0.88" />
+      <polygon points="114,-60 128,-66 134,-54 122,-46" fill="#ffffff" opacity="0.88" />
+
+      <!-- Seamless Facial Bib Behind Beak -->
+      <polygon points="0,-118 -36,-62 0,84 36,-62" fill="#1e293b" />
+      <polygon points="-36,14 -130,52 -22,62 0,84" fill="#334155" />
+      <polygon points="36,14 130,52 22,62 0,84" fill="#475569" />
+
+      <!-- Hooked Raptor Owl Beak (Compact diamond-wedge) -->
+      <polygon points="-24,-18 0,-38 0,72" fill="#f59e0b" />
+      <polygon points="24,-18 0,-38 0,72" fill="url(#amber-beak)" />
+      <polygon points="-14,-18 0,-30 14,-18 0,16" fill="#fde68a" opacity="0.5" />
+
+      <!-- Feathered Wing Shoulders & Breast Armor -->
+      <polygon points="0,84 -138,94 -92,198 0,180" fill="#1e293b" />
+      <polygon points="0,84 138,94 92,198 0,180" fill="#334155" />
+
+      <polygon points="-138,94 -218,128 -142,232 -92,198" fill="#0f172a" />
+      <polygon points="138,94 218,128 142,232 92,198" fill="#1e293b" />
+
+      <!-- Lower Tail Keel & Cyan Telemetry Core -->
+      <polygon points="0,180 -92,198 -142,232 0,282" fill="#1e293b" />
+      <polygon points="0,180 92,198 142,232 0,282" fill="#0f172a" />
+      <polygon points="0,118 -22,154 0,190 22,154" fill="url(#cyan-optics)" />
+
+    </g>
+  </g>
+</svg>

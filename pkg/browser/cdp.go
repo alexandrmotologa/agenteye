@@ -519,7 +519,7 @@ func (c *CDPClient) readLoop() {
 			listeners := append([]EventHandler(nil), c.handlers[msg.Method]...)
 			c.eventsMu.RUnlock()
 			for _, fn := range listeners {
-				fn(msg.Method, msg.Params)
+				go fn(msg.Method, msg.Params)
 			}
 		}
 	}

@@ -81,12 +81,22 @@ document.getElementById('audit-btn').addEventListener('click', async () => {
 // Synthesize story form
 document.getElementById('synth-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const url = document.getElementById('nav-url').value.trim();
+  const urlInput = document.getElementById('nav-url');
+  const url = urlInput.value.trim();
   const story = document.getElementById('story-input').value.trim();
   const pomClass = document.getElementById('pom-input').value.trim();
-  if (!url || !story) return;
-
   const specOut = document.getElementById('spec-output');
+  if (!url) {
+    urlInput.focus();
+    specOut.textContent = '// Enter a target URL in the toolbar first.';
+    return;
+  }
+  if (!story) {
+    document.getElementById('story-input').focus();
+    specOut.textContent = '// Enter a natural language user story.';
+    return;
+  }
+
   specOut.textContent = '// Executing story in headless Chrome via CDP...';
   const resp = await fetch('/api/synthesize', {
     method: 'POST',

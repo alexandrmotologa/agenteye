@@ -26,6 +26,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   font-size: 14px;
   line-height: 1.5;
+  overflow-x: hidden;
 }
 
 .mono {
@@ -36,6 +37,8 @@ html, body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100vw;
 }
 
 .topbar {
@@ -53,6 +56,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .brand-dot {
@@ -81,7 +85,8 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  max-width: 100%;
 }
 
 .pill {
@@ -102,6 +107,7 @@ html, body {
   height: 8px;
   border-radius: 50%;
   background: var(--amber);
+  flex-shrink: 0;
 }
 
 .pill.connected .status-led {
@@ -113,6 +119,8 @@ html, body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+  max-width: 100%;
+  flex-shrink: 0;
 }
 
 .vp-btn, .tab-btn, .btn {
@@ -144,12 +152,12 @@ html, body {
 
 .tab-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 0 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
 }
 
 .tab-btn {
@@ -185,10 +193,12 @@ html, body {
 .workspace {
   flex: 1;
   padding: 16px 20px;
+  min-width: 0;
 }
 
 .tab-panel {
   display: none;
+  min-width: 0;
 }
 
 .tab-panel.active {
@@ -197,40 +207,13 @@ html, body {
 
 .split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
   gap: 16px;
   align-items: start;
 }
 
-@media (max-width: 1080px) {
-  .split-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .topbar {
-    padding: 10px 12px;
-  }
-  .tab-bar {
-    flex-wrap: wrap;
-    padding: 4px 12px;
-    gap: 4px;
-  }
-  .tab-btn {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-  .workspace {
-    padding: 12px;
-  }
-  .inline-form {
-    min-width: 0;
-    flex-wrap: wrap;
-  }
-  .form-row {
-    flex-wrap: wrap;
-  }
+.canvas-pane, .panel-card, .side-pane {
+  min-width: 0;
 }
 
 .canvas-pane, .panel-card {
@@ -250,13 +233,21 @@ html, body {
 
 .inline-form {
   display: flex;
-  flex: 1;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
   gap: 8px;
-  min-width: 240px;
+  min-width: 0;
+}
+
+.inline-form input[type="url"],
+.inline-form input[type="text"] {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 input[type="text"], input[type="url"], textarea {
   width: 100%;
+  min-width: 0;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border-strong);
@@ -308,12 +299,14 @@ input:focus, textarea:focus {
   font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .meta-text {
   font-size: 12px;
   color: var(--text-muted);
   margin-left: auto;
+  white-space: nowrap;
 }
 
 .canvas-stage {
@@ -387,6 +380,7 @@ input:focus, textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -407,7 +401,12 @@ input:focus, textarea:focus {
 
 .form-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.form-row input {
+  flex: 1 1 180px;
 }
 
 .code-box {
@@ -420,6 +419,7 @@ input:focus, textarea:focus {
   max-height: 220px;
   overflow: auto;
   white-space: pre;
+  max-width: 100%;
 }
 
 .log-feed {
@@ -433,6 +433,7 @@ input:focus, textarea:focus {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  word-break: break-word;
 }
 
 .log-line.error { color: var(--danger); }
@@ -440,7 +441,7 @@ input:focus, textarea:focus {
 
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -453,6 +454,7 @@ input:focus, textarea:focus {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .kpi-label {
@@ -461,9 +463,10 @@ input:focus, textarea:focus {
 }
 
 .kpi-val {
-  font-size: 20px;
+  font-size: 18px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .table-wrap {
@@ -471,6 +474,7 @@ input:focus, textarea:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow-x: auto;
+  max-width: 100%;
 }
 
 .data-table {
@@ -483,12 +487,14 @@ input:focus, textarea:focus {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
+  word-break: break-word;
 }
 
 .data-table th {
   color: var(--text-muted);
   font-weight: 500;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .sev-badge {
@@ -498,6 +504,7 @@ input:focus, textarea:focus {
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sev-critical, .sev-high {
@@ -531,6 +538,7 @@ input:focus, textarea:focus {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 14px;
+  min-width: 0;
 }
 
 .heal-header {
@@ -544,7 +552,7 @@ input:focus, textarea:focus {
 
 .heal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 10px;
   margin-top: 10px;
 }
@@ -554,6 +562,7 @@ input:focus, textarea:focus {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px;
+  min-width: 0;
 }
 
 .shot-box img {
@@ -566,4 +575,68 @@ input:focus, textarea:focus {
   font-size: 11px;
   color: var(--text-muted);
   margin-bottom: 6px;
+}
+
+@media (max-width: 1080px) {
+  .split-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 10px 14px;
+  }
+  .tab-bar {
+    padding: 4px 14px;
+  }
+  .workspace {
+    padding: 12px 14px;
+  }
+  .canvas-stage {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+  .subtitle {
+    display: none;
+  }
+  .vp-btn {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .tab-bar {
+    padding: 4px 12px;
+    gap: 2px;
+  }
+  .tab-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .workspace {
+    padding: 10px 12px;
+  }
+  .canvas-pane, .panel-card {
+    padding: 10px;
+  }
+  .meta-text {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .canvas-stage {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: auto;
+  }
+  .inspector-card {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+  }
 }

@@ -117,21 +117,26 @@ func HealSuite(ctx context.Context, grounder *vlm.Client, browserOpts browser.La
 	defer ctrl.Close()
 
 	for attempt := 0; attempt < opts.MaxRetries && !report.FinalPassed; attempt++ {
+		var batch []HealingEvent
 		for _, failure := range failures {
 			ev, healErr := healSingleFailure(ctx, ctrl, grounder, opts, failure)
 			if healErr != nil {
 				continue
 			}
-			report.Healed = append(report.Healed, *ev)
-			if opts.Observer != nil {
-				opts.Observer(*ev)
-			}
+			batch = append(batch, *ev)
 		}
 
 		// Re-run Playwright suite to verify green after patching!
 		rePassed, nextFailures, reOut, _ := ExecutePlaywrightSuite(ctx, opts.SuiteDir, opts.SuiteArg)
 		report.FinalPassed = rePassed
 		report.Output = reOut
+		for i := range batch {
+			batch[i].VerifiedGreen = rePassed
+			if opts.Observer != nil {
+				opts.Observer(batch[i])
+			}
+		}
+		report.Healed = append(report.Healed, batch...)
 		for i := range report.Healed {
 			report.Healed[i].VerifiedGreen = rePassed
 		}
