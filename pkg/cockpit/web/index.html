@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agenteye Cockpit — Multimodal Visual Test Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>agenteye Cockpit</h1>
+          <p class="subtitle">Multimodal CDP Grounding, Layout Audit &amp; Autonomous Self-Healing</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="pill" id="ws-status" title="WebSocket stream status">
+          <span class="status-led"></span>
+          <span id="ws-label">Connecting...</span>
+        </div>
+        <div class="pill mono" id="rss-pill" title="Go daemon RSS memory ceiling">RSS: -- / 25 MB</div>
+        <div class="viewport-group" role="group" aria-label="Viewport presets">
+          <button class="vp-btn" data-w="390" data-h="844" data-name="mobile" data-mobile="true">390×844</button>
+          <button class="vp-btn active" data-w="1440" data-h="900" data-name="desktop" data-mobile="false">1440×900</button>
+          <button class="vp-btn" data-w="1920" data-h="1080" data-name="wide" data-mobile="false">1920×1080</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="canvas-tab" role="tab">Live Canvas &amp; Synthesis</button>
+      <button class="tab-btn" data-tab="defects-tab" role="tab">Visual Defects <span class="count-badge" id="defect-count">0</span></button>
+      <button class="tab-btn" data-tab="healing-tab" role="tab">Self-Healing Diff Studio <span class="count-badge" id="heal-count">0</span></button>
+    </nav>
+
+    <main class="workspace">
+      <!-- TAB 1: Live Canvas & Synthesis -->
+      <section id="canvas-tab" class="tab-panel active">
+        <div class="split-layout">
+          <div class="canvas-pane">
+            <div class="toolbar">
+              <form id="nav-form" class="inline-form">
+                <input id="nav-url" type="url" placeholder="https://example.com or http://127.0.0.1:4173" required />
+                <button type="submit" class="btn primary">Navigate</button>
+              </form>
+              <button id="audit-btn" class="btn secondary" type="button">Audit Viewport</button>
+              <label class="toggle-label">
+                <input type="checkbox" id="toggle-boxes" checked />
+                <span>Show Bounding Boxes</span>
+              </label>
+              <span class="mono meta-text" id="capture-meta">0 elements · -- ms</span>
+            </div>
+
+            <div class="canvas-stage" id="canvas-stage">
+              <canvas id="live-canvas" width="1440" height="900"></canvas>
+              <div id="box-inspector" class="inspector-card hidden">
+                <div class="inspector-title" id="insp-title">Element</div>
+                <div class="inspector-meta mono" id="insp-meta"></div>
+                <pre class="inspector-code mono" id="insp-locator"></pre>
+              </div>
+            </div>
+          </div>
+
+          <aside class="side-pane">
+            <div class="panel-card">
+              <h2>Natural Language to Playwright</h2>
+              <form id="synth-form" class="stack-form">
+                <label for="story-input">User Story</label>
+                <textarea id="story-input" rows="3" placeholder="Enter &quot;SAVE20&quot; in promo code, click Apply Discount, and verify total shows &quot;$80&quot;"></textarea>
+                <div class="form-row">
+                  <input id="pom-input" type="text" placeholder="Optional POM class (e.g. CheckoutPage)" />
+                  <button type="submit" class="btn primary">Synthesize Test</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2>Generated Playwright Spec</h2>
+                <button id="copy-spec-btn" class="btn ghost" type="button">Copy TS</button>
+              </div>
+              <pre id="spec-output" class="code-box mono">// Synthesized @playwright/test TypeScript script will appear here.</pre>
+            </div>
+
+            <div class="panel-card">
+              <h2>Live Agent Event Log</h2>
+              <div id="log-feed" class="log-feed mono"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: Visual Defects -->
+      <section id="defects-tab" class="tab-panel">
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Active URL</span>
+            <strong class="kpi-val mono" id="kpi-url">--</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Defects</span>
+            <strong class="kpi-val" id="kpi-total">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Text Wrapping</span>
+            <strong class="kpi-val" id="kpi-wrap">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Element Overlaps</span>
+            <strong class="kpi-val" id="kpi-overlap">0</strong>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Kind</th>
+                <th>Viewport</th>
+                <th>Selector</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="defects-tbody">
+              <tr><td colspan="5" class="empty-row">No layout defects detected on the current viewport.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: Self-Healing Diff Studio -->
+      <section id="healing-tab" class="tab-panel">
+        <div class="panel-card heal-runner-card">
+          <h2>Run Autonomous Self-Healing Suite</h2>
+          <form id="heal-form" class="inline-form">
+            <input id="heal-suite-dir" type="text" placeholder="Path to Playwright suite dir (e.g. ./examples/shop-e2e)" required />
+            <input id="heal-repo-slug" type="text" placeholder="Optional GitHub repo (owner/repo)" />
+            <button type="submit" class="btn primary">Run &amp; Auto-Heal</button>
+          </form>
+        </div>
+
+        <div id="healing-list" class="healing-list">
+          <div class="empty-state">No self-healing events recorded yet.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

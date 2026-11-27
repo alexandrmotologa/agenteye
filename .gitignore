@@ -1,0 +1,32 @@
+# Binaries and build artifacts
+agenteye
+agenteye.exe
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+dist/
+bin/
+
+# Test and audit artifacts
+reports/
+.agenteye/tmp/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Node dependencies in example / e2e fixtures
+node_modules/
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
+.env
+.env.local
