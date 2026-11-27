@@ -1,6 +1,6 @@
 # Binaries and build artifacts
-agenteye
-agenteye.exe
+/agenteye
+/agenteye.exe
 *.exe
 *.dll
 *.so
