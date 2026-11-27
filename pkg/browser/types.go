@@ -81,26 +81,37 @@ type PageMetrics struct {
 	ScrollHeight   float64 `json:"scroll_height"`
 }
 
-// PageSnapshot combines visual capture, DOM elements, and capture latency.
+// RuntimeIssue captures a console error, uncaught JS exception, or failed HTTP response (>=400).
+type RuntimeIssue struct {
+	Kind      string `json:"kind"` // console_error | js_exception | network_error
+	Message   string `json:"message"`
+	URL       string `json:"url,omitempty"`
+	Status    int    `json:"status,omitempty"`
+	Timestamp string `json:"timestamp"`
+}
+
+// PageSnapshot combines visual capture, DOM elements, runtime issues, and capture latency.
 type PageSnapshot struct {
-	URL         string        `json:"url"`
-	Title       string        `json:"title"`
-	Viewport    Viewport      `json:"viewport"`
-	Metrics     PageMetrics   `json:"metrics"`
-	Elements    []DOMElement  `json:"elements"`
-	Screenshot  []byte        `json:"-"`
-	Format      string        `json:"format"`
-	CapturedAt  time.Time     `json:"captured_at"`
-	CaptureTime time.Duration `json:"capture_time"`
+	URL           string         `json:"url"`
+	Title         string         `json:"title"`
+	Viewport      Viewport       `json:"viewport"`
+	Metrics       PageMetrics    `json:"metrics"`
+	Elements      []DOMElement   `json:"elements"`
+	RuntimeIssues []RuntimeIssue `json:"runtime_issues,omitempty"`
+	Screenshot    []byte         `json:"-"`
+	Format        string         `json:"format"`
+	CapturedAt    time.Time      `json:"captured_at"`
+	CaptureTime   time.Duration  `json:"capture_time"`
 }
 
 // LaunchOptions configures Chrome/Chromium startup or remote CDP attachment.
 type LaunchOptions struct {
-	BinaryPath string
-	CDPURL     string
-	Headless   bool
-	Viewport   Viewport
-	Timeout    time.Duration
+	BinaryPath       string
+	CDPURL           string
+	Headless         bool
+	Viewport         Viewport
+	Timeout          time.Duration
+	StorageStatePath string
 }
 
 // Controller defines the browser automation surface used by VLM, audit, and healer packages.
@@ -110,8 +121,10 @@ type Controller interface {
 	Snapshot(ctx context.Context) (*PageSnapshot, error)
 	CaptureScreenshot(ctx context.Context, format string, quality int) ([]byte, time.Duration, error)
 	ExtractDOM(ctx context.Context) (*PageMetrics, []DOMElement, error)
+	DrainRuntimeIssues() []RuntimeIssue
 	Click(ctx context.Context, x, y float64) error
 	Fill(ctx context.Context, x, y float64, selector, text string) error
+	TypeText(ctx context.Context, text string) error
 	SelectOption(ctx context.Context, selector, value string) error
 	PressKey(ctx context.Context, key string) error
 	Hover(ctx context.Context, x, y float64) error

@@ -188,6 +188,69 @@ func PatchLocatorInSource(src string, targetLine int, failedExpr string, newExpr
 	return updated, chosen.Expression, diff, nil
 }
 
+// PatchStrictModeInSource appends .first() to an ambiguous locator call when strict mode fails.
+func PatchStrictModeInSource(src string, targetLine int, failedExpr string) (updated string, oldExpr string, newExpr string, diff string, err error) {
+	occs := FindLocatorCalls(src)
+	var chosen *LocatorOccurrence
+	normFail := normalizeWS(failedExpr)
+	bestDist := 1 << 30
+	for i := range occs {
+		occ := &occs[i]
+		normOcc := normalizeWS(occ.Expression)
+		if (normFail != "" && strings.Contains(normOcc, normFail)) || (targetLine > 0 && absInt(occ.Line-targetLine) <= 2) {
+			dist := absInt(occ.Line - targetLine)
+			if targetLine <= 0 || dist < bestDist {
+				bestDist = dist
+				chosen = occ
+			}
+		}
+	}
+	if chosen == nil {
+		return "", "", "", "", fmt.Errorf("strict mode locator not matched near line %d", targetLine)
+	}
+	if strings.HasSuffix(src[chosen.EndOffset:], ".first()") || strings.Contains(src[chosen.EndOffset:minInt(len(src), chosen.EndOffset+12)], ".first()") {
+		return "", "", "", "", fmt.Errorf("locator already uses .first()")
+	}
+	newExpr = chosen.Expression + ".first()"
+	updated = src[:chosen.StartOffset] + newExpr + src[chosen.EndOffset:]
+	diff = buildUnifiedDiff(src, updated, chosen.Line)
+	return updated, chosen.Expression, newExpr, diff, nil
+}
+
+// PatchStabilityWaitInSource inserts an explicit web-first enabled check before an unstable click/fill line.
+func PatchStabilityWaitInSource(src string, targetLine int, failedExpr string) (updated string, oldExpr string, newExpr string, diff string, err error) {
+	lines := strings.Split(src, "\n")
+	if targetLine <= 0 || targetLine > len(lines) {
+		return "", "", "", "", fmt.Errorf("invalid target line %d", targetLine)
+	}
+	occs := FindLocatorCalls(src)
+	var chosen *LocatorOccurrence
+	for i := range occs {
+		if occs[i].Line == targetLine {
+			chosen = &occs[i]
+			break
+		}
+	}
+	if chosen == nil {
+		return "", "", "", "", fmt.Errorf("no locator found at line %d", targetLine)
+	}
+
+	line := lines[targetLine-1]
+	indent := line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+	waitStmt := fmt.Sprintf("%sawait expect(%s).toBeEnabled();", indent, chosen.Expression)
+	if targetLine >= 2 && strings.TrimSpace(lines[targetLine-2]) == strings.TrimSpace(waitStmt) {
+		return "", "", "", "", fmt.Errorf("stability wait already present")
+	}
+
+	patched := make([]string, 0, len(lines)+1)
+	patched = append(patched, lines[:targetLine-1]...)
+	patched = append(patched, waitStmt)
+	patched = append(patched, lines[targetLine-1:]...)
+	updated = strings.Join(patched, "\n")
+	diff = buildUnifiedDiff(src, updated, targetLine)
+	return updated, chosen.Expression, waitStmt, diff, nil
+}
+
 // PatchLocatorInFile reads a TypeScript test file, patches the broken locator, and writes it back atomically.
 func PatchLocatorInFile(filePath string, targetLine int, failedExpr string, newExpr string) (oldExpr string, diff string, err error) {
 	raw, err := os.ReadFile(filePath)

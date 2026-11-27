@@ -27,6 +27,7 @@ type HealingEvent struct {
 	BeforeScreenshot string    `json:"before_screenshot,omitempty"`
 	AfterScreenshot  string    `json:"after_screenshot,omitempty"`
 	DiffScreenshot   string    `json:"diff_screenshot,omitempty"`
+	DiffGIF          string    `json:"diff_gif,omitempty"`
 	VisualSSIM       float64   `json:"visual_ssim,omitempty"`
 	PRUrl            string    `json:"pr_url,omitempty"`
 }

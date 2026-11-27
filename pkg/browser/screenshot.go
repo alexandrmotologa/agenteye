@@ -95,14 +95,15 @@ func (c *CDPClient) Snapshot(ctx context.Context) (*PageSnapshot, error) {
 		return nil, err
 	}
 	return &PageSnapshot{
-		URL:         metrics.URL,
-		Title:       metrics.Title,
-		Viewport:    c.viewport,
-		Metrics:     *metrics,
-		Elements:    elems,
-		Screenshot:  imgBytes,
-		Format:      "png",
-		CapturedAt:  time.Now().UTC(),
-		CaptureTime: latency,
+		URL:           metrics.URL,
+		Title:         metrics.Title,
+		Viewport:      c.viewport,
+		Metrics:       *metrics,
+		Elements:      elems,
+		RuntimeIssues: c.DrainRuntimeIssues(),
+		Screenshot:    imgBytes,
+		Format:        "png",
+		CapturedAt:    time.Now().UTC(),
+		CaptureTime:   latency,
 	}, nil
 }

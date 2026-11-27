@@ -6,6 +6,7 @@ const state = {
   history: [],
   frameImg: null,
   showBoxes: true,
+  remoteControl: false,
 };
 
 const canvas = document.getElementById('live-canvas');
@@ -49,6 +50,10 @@ document.querySelectorAll('.vp-btn').forEach(btn => {
 document.getElementById('toggle-boxes').addEventListener('change', (e) => {
   state.showBoxes = e.target.checked;
   renderCanvas();
+});
+
+document.getElementById('toggle-remote').addEventListener('change', (e) => {
+  state.remoteControl = e.target.checked;
 });
 
 // Navigate form
@@ -114,13 +119,22 @@ document.getElementById('heal-form').addEventListener('submit', async (e) => {
   });
 });
 
-// Canvas bounding-box click inspection
-canvas.addEventListener('click', (e) => {
+// Canvas bounding-box click inspection or live Remote Control
+canvas.addEventListener('click', async (e) => {
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
   const scaleY = canvas.height / rect.height;
   const x = (e.clientX - rect.left) * scaleX;
   const y = (e.clientY - rect.top) * scaleY;
+
+  if (state.remoteControl) {
+    await fetch('/api/interact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'click', x, y }),
+    });
+    return;
+  }
 
   const match = state.boxes.find(b =>
     b.interactive && x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height
@@ -239,6 +253,7 @@ function renderHistory() {
     const beforeImg = toArtifactURL(ev.before_screenshot);
     const afterImg = toArtifactURL(ev.after_screenshot);
     const diffImg = toArtifactURL(ev.diff_screenshot);
+    const diffGif = toArtifactURL(ev.diff_gif);
     return `
       <article class="heal-card">
         <div class="heal-header">
@@ -252,11 +267,12 @@ function renderHistory() {
           Old: <span style="color:#fda4af">${escapeHTML(ev.old_locator)}</span> → New: <span style="color:#6ee7b7">${escapeHTML(ev.new_locator)}</span>
         </div>
         <pre class="code-box mono">${escapeHTML(ev.code_diff || '')}</pre>
-        ${(beforeImg || afterImg || diffImg) ? `
+        ${(beforeImg || afterImg || diffImg || diffGif) ? `
           <div class="heal-grid">
             ${beforeImg ? `<div class="shot-box"><div class="shot-label">Before</div><img src="${beforeImg}" alt="Before healing" /></div>` : ''}
             ${afterImg ? `<div class="shot-box"><div class="shot-label">After (SoM Relocated)</div><img src="${afterImg}" alt="After healing" /></div>` : ''}
             ${diffImg ? `<div class="shot-box"><div class="shot-label">Visual Diff (SSIM=${(ev.visual_ssim || 0).toFixed(3)})</div><img src="${diffImg}" alt="Visual diff" /></div>` : ''}
+            ${diffGif ? `<div class="shot-box"><div class="shot-label">Before / After Video Diff (GIF)</div><img src="${diffGif}" alt="Before/After GIF diff" /></div>` : ''}
           </div>
         ` : ''}
       </article>

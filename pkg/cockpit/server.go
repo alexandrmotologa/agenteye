@@ -140,6 +140,9 @@ func (s *Server) Start(ctx context.Context) (string, error) {
 		return "", err
 	}
 	mux.Handle("/", http.FileServer(http.FS(webFS)))
+	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("/ws", s.handleWS)
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/navigate", s.handleNavigate)
@@ -147,6 +150,7 @@ func (s *Server) Start(ctx context.Context) (string, error) {
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/synthesize", s.handleSynthesize)
 	mux.HandleFunc("/api/heal", s.handleHeal)
+	mux.HandleFunc("/api/interact", s.handleInteract)
 	mux.HandleFunc("/api/artifacts/", s.handleArtifact)
 
 	ln, err := net.Listen("tcp", s.addr)
@@ -578,6 +582,59 @@ func (s *Server) handleHeal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Server) handleInteract(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Action string  `json:"action"` // click | type | press
+		X      float64 `json:"x"`
+		Y      float64 `json:"y"`
+		Text   string  `json:"text"`
+		Key    string  `json:"key"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "invalid payload", http.StatusBadRequest)
+		return
+	}
+	ctrl, err := s.ensureController(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	switch req.Action {
+	case "click":
+		if err := ctrl.Click(r.Context(), req.X, req.Y); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		s.PublishLog("info", "remote", fmt.Sprintf("Remote click at (%.0f, %.0f)", req.X, req.Y))
+	case "type":
+		if err := ctrl.TypeText(r.Context(), req.Text); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		s.PublishLog("info", "remote", fmt.Sprintf("Remote typed %d char(s)", len(req.Text)))
+	case "press":
+		if err := ctrl.PressKey(r.Context(), req.Key); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		s.PublishLog("info", "remote", "Remote pressed "+req.Key)
+	default:
+		http.Error(w, "unsupported action", http.StatusBadRequest)
+		return
+	}
+
+	snap, err := ctrl.Snapshot(r.Context())
+	if err == nil {
+		s.PublishSnapshot(snap, nil)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (s *Server) handleArtifact(w http.ResponseWriter, r *http.Request) {

@@ -204,18 +204,72 @@ func healSingleFailure(ctx context.Context, ctrl browser.Controller, grounder *v
 		ctxHint += " " + strings.TrimSpace(lines[f.Line-2])
 	}
 
-	grounded, err := grounder.RelocateElement(ctx, snap, f.FailedLocator, ctxHint)
-	if err != nil || grounded.Target == nil {
-		return nil, fmt.Errorf("unable to relocate %q", f.FailedLocator)
+	var (
+		oldExpr    string
+		newExpr    string
+		udiff      string
+		strategy   string
+		resilience float64
+		giouScore  float64
+		provider   string
+		reasoning  string
+		afterBytes = snap.Screenshot
+	)
+
+	errLow := strings.ToLower(f.ErrorMessage)
+	switch {
+	case strings.Contains(errLow, "strict mode violation"):
+		updated, oldE, newE, d, pErr := PatchStrictModeInSource(specSrc, f.Line, f.FailedLocator)
+		if pErr != nil {
+			return nil, pErr
+		}
+		if err := os.WriteFile(specPath, []byte(updated), 0644); err != nil {
+			return nil, err
+		}
+		oldExpr, newExpr, udiff = oldE, newE, d
+		strategy = "StrictDisambiguation"
+		resilience = 0.85
+		giouScore = 1.0
+		provider = "ast"
+		reasoning = "refined ambiguous strict-mode locator using .first()"
+
+	case strings.Contains(errLow, "not stable") || strings.Contains(errLow, "intercepts pointer events"):
+		updated, oldE, newE, d, pErr := PatchStabilityWaitInSource(specSrc, f.Line, f.FailedLocator)
+		if pErr != nil {
+			return nil, pErr
+		}
+		if err := os.WriteFile(specPath, []byte(updated), 0644); err != nil {
+			return nil, err
+		}
+		oldExpr, newExpr, udiff = oldE, newE, d
+		strategy = "StabilityWait"
+		resilience = 0.90
+		giouScore = 1.0
+		provider = "ast"
+		reasoning = "injected web-first expect(...).toBeEnabled() stability guard"
+
+	default:
+		grounded, gErr := grounder.RelocateElement(ctx, snap, f.FailedLocator, ctxHint)
+		if gErr != nil || grounded.Target == nil {
+			return nil, fmt.Errorf("unable to relocate %q", f.FailedLocator)
+		}
+		best := synthesizer.BestLocator(*grounded.Target, snap.Elements)
+		oldE, d, pErr := PatchLocatorInFile(specPath, f.Line, f.FailedLocator, best.Expression)
+		if pErr != nil {
+			return nil, pErr
+		}
+		oldExpr, newExpr, udiff = oldE, best.Expression, d
+		strategy = string(best.Strategy)
+		resilience = best.Resilience
+		giouScore = grounded.GIoUScore
+		provider = grounded.ProviderUsed
+		reasoning = grounded.Reasoning
+		if annotated, aErr := vlm.RenderSetOfMark(snap.Screenshot, []browser.DOMElement{*grounded.Target}); aErr == nil {
+			afterBytes = annotated
+		}
 	}
 
-	best := synthesizer.BestLocator(*grounded.Target, snap.Elements)
-	oldExpr, udiff, err := PatchLocatorInFile(specPath, f.Line, f.FailedLocator, best.Expression)
-	if err != nil {
-		return nil, err
-	}
-
-	// Persist visual artifacts (before, after SoM annotated, and perceptual diff if available)
+	// Persist visual artifacts (before, after SoM annotated, perceptual diff PNG, and animated before/after GIF)
 	eventID := fmt.Sprintf("heal-%d", time.Now().UnixNano())
 	artDir := filepath.Join(opts.ArtifactDir, eventID)
 	_ = os.MkdirAll(artDir, 0755)
@@ -223,13 +277,12 @@ func healSingleFailure(ctx context.Context, ctrl browser.Controller, grounder *v
 	beforePath := filepath.Join(artDir, "before.png")
 	afterPath := filepath.Join(artDir, "after.png")
 	diffPath := filepath.Join(artDir, "diff.png")
+	gifPath := filepath.Join(artDir, "diff.gif")
 	if beforeSnap != nil && len(beforeSnap.Screenshot) > 0 {
 		_ = os.WriteFile(beforePath, beforeSnap.Screenshot, 0644)
 	}
-	if annotated, err := vlm.RenderSetOfMark(snap.Screenshot, []browser.DOMElement{*grounded.Target}); err == nil {
-		_ = os.WriteFile(afterPath, annotated, 0644)
-	} else {
-		_ = os.WriteFile(afterPath, snap.Screenshot, 0644)
+	if len(afterBytes) > 0 {
+		_ = os.WriteFile(afterPath, afterBytes, 0644)
 	}
 
 	var ssim float64
@@ -237,6 +290,9 @@ func healSingleFailure(ctx context.Context, ctrl browser.Controller, grounder *v
 		if vd, err := audit.CompareImages(beforeSnap.Screenshot, snap.Screenshot); err == nil {
 			ssim = vd.SSIM
 			_ = os.WriteFile(diffPath, vd.DiffPNG, 0644)
+		}
+		if gifBytes, err := audit.BuildBeforeAfterGIF(beforeSnap.Screenshot, afterBytes, 100); err == nil {
+			_ = os.WriteFile(gifPath, gifBytes, 0644)
 		}
 	}
 
@@ -247,16 +303,17 @@ func healSingleFailure(ctx context.Context, ctrl browser.Controller, grounder *v
 		TestTitle:        f.TestTitle,
 		Line:             f.Line,
 		OldLocator:       oldExpr,
-		NewLocator:       best.Expression,
-		Strategy:         string(best.Strategy),
-		Resilience:       best.Resilience,
-		GIoUScore:        grounded.GIoUScore,
-		ProviderUsed:     grounded.ProviderUsed,
-		Reasoning:        grounded.Reasoning,
+		NewLocator:       newExpr,
+		Strategy:         strategy,
+		Resilience:       resilience,
+		GIoUScore:        giouScore,
+		ProviderUsed:     provider,
+		Reasoning:        reasoning,
 		CodeDiff:         udiff,
 		BeforeScreenshot: beforePath,
 		AfterScreenshot:  afterPath,
 		DiffScreenshot:   diffPath,
+		DiffGIF:          gifPath,
 		VisualSSIM:       ssim,
 	}, nil
 }

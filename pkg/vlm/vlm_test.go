@@ -103,4 +103,14 @@ func TestSetOfMarkAndMockOllamaGrounding(t *testing.T) {
 	if heur.Target == nil || heur.Target.Index != 1 || heur.Value != "SAVE20" {
 		t.Fatalf("unexpected heuristic result: %+v", heur)
 	}
+
+	// Test Privacy Scrubber for cloud VLMs
+	snap.Elements = append(snap.Elements, browser.DOMElement{
+		Index: 3, Tag: "input", InputType: "password", Name: "Password", Value: "super-secret-123",
+		Box: browser.Rect{X: 20, Y: 20, Width: 180, Height: 32}, Visible: true, Interactive: true,
+	})
+	scrubbedElems, scrubbedPNG := ScrubSnapshotForCloudVLM(snap, snap.Screenshot)
+	if scrubbedElems[2].Value != "[REDACTED]" || len(scrubbedPNG) == 0 {
+		t.Fatalf("expected password field scrubbed, got %q", scrubbedElems[2].Value)
+	}
 }

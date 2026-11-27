@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +21,9 @@ const (
 	DefectViewportOverflow    DefectKind = "viewport_overflow"
 	DefectHorizontalScroll    DefectKind = "horizontal_page_overflow"
 	DefectZeroSizeInteractive DefectKind = "zero_size_interactive"
+	DefectWCAGContrast        DefectKind = "wcag_contrast"
+	DefectConsoleError        DefectKind = "console_error"
+	DefectNetworkError        DefectKind = "network_error"
 )
 
 // VisualDefect describes a concrete geometric or CSS invariant violation.
@@ -140,9 +144,47 @@ func AuditSnapshot(snap *browser.PageSnapshot) ViewportReport {
 			})
 		}
 
+		// 5b. WCAG 2.1 contrast check when opaque foreground & background CSS colors are present
+		if el.Text != "" && el.TextColor != "" && el.BackgroundColor != "" {
+			if ratio, ok := ComputeCSSContrast(el.TextColor, el.BackgroundColor); ok {
+				threshold := 4.5
+				if el.FontSize >= 24.0 {
+					threshold = 3.0
+				}
+				if ratio < threshold {
+					defects = append(defects, VisualDefect{
+						Kind:        DefectWCAGContrast,
+						Severity:    "medium",
+						Viewport:    vpName,
+						Message:     fmt.Sprintf("Low WCAG contrast %.2f:1 (min %.1f:1) on <%s> %q", ratio, threshold, el.Tag, firstLabel(el)),
+						ElementA:    el.CSSSelector,
+						BoxA:        el.Box,
+						MetricValue: math.Round(ratio*100) / 100,
+					})
+				}
+			}
+		}
+
 		if el.Interactive && el.Box.Area() > 0 {
 			interactive = append(interactive, el)
 		}
+	}
+
+	// 5c. Runtime console, JS exception, and HTTP >= 400 telemetry captured via CDP
+	for _, ri := range snap.RuntimeIssues {
+		kind := DefectConsoleError
+		sev := "high"
+		if ri.Kind == "network_error" {
+			kind = DefectNetworkError
+		}
+		defects = append(defects, VisualDefect{
+			Kind:        kind,
+			Severity:    sev,
+			Viewport:    vpName,
+			Message:     fmt.Sprintf("%s: %s (%s)", ri.Kind, ri.Message, ri.URL),
+			ElementA:    ri.URL,
+			MetricValue: float64(ri.Status),
+		})
 	}
 
 	// 6. Pairwise interactive element overlap: |B(ei) ∩ B(ej)| / min(|B(ei)|, |B(ej)|) > 0.05
@@ -264,4 +306,69 @@ func firstLabel(el browser.DOMElement) string {
 		return el.Text
 	}
 	return el.CSSSelector
+}
+
+// ComputeCSSContrast parses CSS rgb()/rgba() strings and computes WCAG 2.1 contrast ratio.
+// Returns ok=false if either color is missing or transparent (alpha < 0.85).
+func ComputeCSSContrast(fgCSS, bgCSS string) (float64, bool) {
+	fr, fg, fb, fa, ok1 := parseCSSColor(fgCSS)
+	br, bg, bb, ba, ok2 := parseCSSColor(bgCSS)
+	if !ok1 || !ok2 || fa < 0.85 || ba < 0.85 {
+		return 0, false
+	}
+	l1 := relativeLuminance(fr, fg, fb)
+	l2 := relativeLuminance(br, bg, bb)
+	if l1 < l2 {
+		l1, l2 = l2, l1
+	}
+	return (l1 + 0.05) / (l2 + 0.05), true
+}
+
+func parseCSSColor(s string) (r, g, b, a float64, ok bool) {
+	s = strings.TrimSpace(strings.ToLower(s))
+	var inner string
+	switch {
+	case strings.HasPrefix(s, "rgba(") && strings.HasSuffix(s, ")"):
+		inner = strings.TrimSuffix(strings.TrimPrefix(s, "rgba("), ")")
+	case strings.HasPrefix(s, "rgb(") && strings.HasSuffix(s, ")"):
+		inner = strings.TrimSuffix(strings.TrimPrefix(s, "rgb("), ")")
+	default:
+		return 0, 0, 0, 0, false
+	}
+	parts := strings.Split(inner, ",")
+	if len(parts) < 3 {
+		return 0, 0, 0, 0, false
+	}
+	var err error
+	r, err = strconv.ParseFloat(strings.TrimSpace(parts[0]), 64)
+	if err != nil {
+		return 0, 0, 0, 0, false
+	}
+	g, err = strconv.ParseFloat(strings.TrimSpace(parts[1]), 64)
+	if err != nil {
+		return 0, 0, 0, 0, false
+	}
+	b, err = strconv.ParseFloat(strings.TrimSpace(parts[2]), 64)
+	if err != nil {
+		return 0, 0, 0, 0, false
+	}
+	a = 1.0
+	if len(parts) >= 4 {
+		a, err = strconv.ParseFloat(strings.TrimSpace(parts[3]), 64)
+		if err != nil {
+			return 0, 0, 0, 0, false
+		}
+	}
+	return r, g, b, a, true
+}
+
+func relativeLuminance(r8, g8, b8 float64) float64 {
+	norm := func(c float64) float64 {
+		v := c / 255.0
+		if v <= 0.03928 {
+			return v / 12.92
+		}
+		return math.Pow((v+0.055)/1.055, 2.4)
+	}
+	return 0.2126*norm(r8) + 0.7152*norm(g8) + 0.0722*norm(b8)
 }

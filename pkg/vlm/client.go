@@ -91,10 +91,18 @@ func (c *Client) GroundStep(ctx context.Context, snap *browser.PageSnapshot, ins
 		return GroundHeuristic(instruction, actionHint, snap), nil
 	}
 
-	prompt := BuildGroundingPrompt(instruction, snap)
 	imgBytes := snap.Screenshot
+	effectiveSnap := snap
+	if c.cfg.Provider == ProviderAnthropic || c.cfg.Provider == ProviderOpenAI {
+		scrubbedElems, scrubbedImg := ScrubSnapshotForCloudVLM(snap, imgBytes)
+		imgBytes = scrubbedImg
+		snapCopy := *snap
+		snapCopy.Elements = scrubbedElems
+		effectiveSnap = &snapCopy
+	}
+	prompt := BuildGroundingPrompt(instruction, effectiveSnap)
 	if c.cfg.UseSoM && len(imgBytes) > 0 {
-		if annotated, err := RenderSetOfMark(imgBytes, snap.Elements); err == nil {
+		if annotated, err := RenderSetOfMark(imgBytes, effectiveSnap.Elements); err == nil {
 			imgBytes = annotated
 		}
 	}
@@ -126,10 +134,18 @@ func (c *Client) RelocateElement(ctx context.Context, snap *browser.PageSnapshot
 		return res, nil
 	}
 
-	prompt := BuildRelocationPrompt(failedLocator, oldContext, snap)
 	imgBytes := snap.Screenshot
+	effectiveSnap := snap
+	if c.cfg.Provider == ProviderAnthropic || c.cfg.Provider == ProviderOpenAI {
+		scrubbedElems, scrubbedImg := ScrubSnapshotForCloudVLM(snap, imgBytes)
+		imgBytes = scrubbedImg
+		snapCopy := *snap
+		snapCopy.Elements = scrubbedElems
+		effectiveSnap = &snapCopy
+	}
+	prompt := BuildRelocationPrompt(failedLocator, oldContext, effectiveSnap)
 	if c.cfg.UseSoM && len(imgBytes) > 0 {
-		if annotated, err := RenderSetOfMark(imgBytes, snap.Elements); err == nil {
+		if annotated, err := RenderSetOfMark(imgBytes, effectiveSnap.Elements); err == nil {
 			imgBytes = annotated
 		}
 	}

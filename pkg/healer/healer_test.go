@@ -68,4 +68,16 @@ test('checkout flow', async ({ page }) => {
 	if len(list) != 1 || list[0].Resilience != 0.95 {
 		t.Fatalf("unexpected memory store contents: %+v", list)
 	}
+
+	// Test StrictMode & StabilityWait patchers
+	ambig := `await page.getByRole('button', { name: 'Confirm' }).click();`
+	strictUpdated, _, _, _, err := PatchStrictModeInSource(ambig, 1, "getByRole('button', { name: 'Confirm' })")
+	if err != nil || !strings.Contains(strictUpdated, ".first().click();") {
+		t.Fatalf("PatchStrictModeInSource failed: err=%v out=%q", err, strictUpdated)
+	}
+
+	stabUpdated, _, _, _, err := PatchStabilityWaitInSource("  "+ambig, 1, "")
+	if err != nil || !strings.Contains(stabUpdated, "toBeEnabled()") {
+		t.Fatalf("PatchStabilityWaitInSource failed: err=%v out=%q", err, stabUpdated)
+	}
 }

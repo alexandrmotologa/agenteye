@@ -64,6 +64,8 @@ type CDPClient struct {
 	viewport  Viewport
 	mouseX    float64
 	mouseY    float64
+	issuesMu  sync.Mutex
+	issues    []RuntimeIssue
 	closed    atomic.Bool
 	doneCh    chan struct{}
 }
@@ -175,6 +177,13 @@ func Launch(ctx context.Context, opts LaunchOptions) (*CDPClient, error) {
 	if err := c.enableCoreDomains(ctx); err != nil {
 		_ = c.Close()
 		return nil, err
+	}
+	c.attachRuntimeTelemetry()
+	if opts.StorageStatePath != "" {
+		if err := c.LoadStorageState(ctx, opts.StorageStatePath); err != nil {
+			_ = c.Close()
+			return nil, fmt.Errorf("load storage state: %w", err)
+		}
 	}
 	if err := c.SetViewport(ctx, opts.Viewport); err != nil {
 		_ = c.Close()
@@ -366,12 +375,112 @@ func FindBrowserBinary() (string, error) {
 }
 
 func (c *CDPClient) enableCoreDomains(ctx context.Context) error {
-	for _, method := range []string{"Page.enable", "Runtime.enable", "DOM.enable"} {
+	for _, method := range []string{"Page.enable", "Runtime.enable", "DOM.enable", "Log.enable", "Network.enable"} {
 		if err := c.Call(ctx, method, nil, nil); err != nil {
-			return fmt.Errorf("enable %s: %w", method, err)
+			// Log/Network may not exist on non-page targets; keep core domains strict.
+			if method == "Page.enable" || method == "Runtime.enable" || method == "DOM.enable" {
+				return fmt.Errorf("enable %s: %w", method, err)
+			}
 		}
 	}
 	return nil
+}
+
+func (c *CDPClient) attachRuntimeTelemetry() {
+	c.Subscribe("Runtime.exceptionThrown", func(_ string, params json.RawMessage) {
+		var ev struct {
+			ExceptionDetails struct {
+				Text      string `json:"text"`
+				URL       string `json:"url"`
+				Exception *struct {
+					Description string `json:"description"`
+				} `json:"exception"`
+			} `json:"exceptionDetails"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return
+		}
+		msg := ev.ExceptionDetails.Text
+		if ev.ExceptionDetails.Exception != nil && ev.ExceptionDetails.Exception.Description != "" {
+			msg = ev.ExceptionDetails.Exception.Description
+		}
+		c.recordIssue(RuntimeIssue{
+			Kind:      "js_exception",
+			Message:   msg,
+			URL:       ev.ExceptionDetails.URL,
+			Timestamp: time.Now().UTC().Format(time.RFC3339),
+		})
+	})
+
+	c.Subscribe("Log.entryAdded", func(_ string, params json.RawMessage) {
+		var ev struct {
+			Entry struct {
+				Level string `json:"level"`
+				Text  string `json:"text"`
+				URL   string `json:"url"`
+			} `json:"entry"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return
+		}
+		if ev.Entry.Level == "error" {
+			c.recordIssue(RuntimeIssue{
+				Kind:      "console_error",
+				Message:   ev.Entry.Text,
+				URL:       ev.Entry.URL,
+				Timestamp: time.Now().UTC().Format(time.RFC3339),
+			})
+		}
+	})
+
+	c.Subscribe("Network.responseReceived", func(_ string, params json.RawMessage) {
+		var ev struct {
+			Response struct {
+				URL        string `json:"url"`
+				Status     int    `json:"status"`
+				StatusText string `json:"statusText"`
+			} `json:"response"`
+		}
+		if err := json.Unmarshal(params, &ev); err != nil {
+			return
+		}
+		if ev.Response.Status >= 400 {
+			c.recordIssue(RuntimeIssue{
+				Kind:      "network_error",
+				Message:   fmt.Sprintf("HTTP %d %s", ev.Response.Status, ev.Response.StatusText),
+				URL:       ev.Response.URL,
+				Status:    ev.Response.Status,
+				Timestamp: time.Now().UTC().Format(time.RFC3339),
+			})
+		}
+	})
+}
+
+func (c *CDPClient) recordIssue(issue RuntimeIssue) {
+	c.issuesMu.Lock()
+	defer c.issuesMu.Unlock()
+	if len(c.issues) >= 100 {
+		c.issues = c.issues[1:]
+	}
+	c.issues = append(c.issues, issue)
+}
+
+// DrainRuntimeIssues returns recorded console, JS exception, and HTTP >= 400 errors since last drain.
+func (c *CDPClient) DrainRuntimeIssues() []RuntimeIssue {
+	c.issuesMu.Lock()
+	defer c.issuesMu.Unlock()
+	if len(c.issues) == 0 {
+		return nil
+	}
+	out := make([]RuntimeIssue, len(c.issues))
+	copy(out, c.issues)
+	c.issues = nil
+	return out
+}
+
+// TypeText inserts literal text into the currently focused element via CDP Input.insertText.
+func (c *CDPClient) TypeText(ctx context.Context, text string) error {
+	return c.Call(ctx, "Input.insertText", map[string]any{"text": text}, nil)
 }
 
 // Subscribe registers an event listener for a CDP method (e.g. "Page.screencastFrame").

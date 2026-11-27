@@ -64,4 +64,31 @@ func TestAuditSnapshotDefectsAndVisualDiff(t *testing.T) {
 	if len(diff.ChangedRegions) == 0 || diff.ChangedPercent <= 0 || diff.SSIM >= 1.0 {
 		t.Fatalf("expected detected visual diff, got %+v", diff)
 	}
+
+	// GIF generation check
+	gifBytes, err := BuildBeforeAfterGIF(bufA.Bytes(), bufB.Bytes(), 80)
+	if err != nil || !bytes.HasPrefix(gifBytes, []byte("GIF89a")) {
+		t.Fatalf("expected valid GIF89a output, err=%v len=%d", err, len(gifBytes))
+	}
+
+	// WCAG contrast check
+	ratio, ok := ComputeCSSContrast("rgb(120, 120, 120)", "rgb(140, 140, 140)")
+	if !ok || ratio >= 2.0 {
+		t.Fatalf("expected low WCAG contrast ratio, got %.2f ok=%v", ratio, ok)
+	}
+
+	// SARIF & HTML export checks
+	fullRep := &AuditReport{
+		URL:         snap.URL,
+		TotalIssues: len(rep.Defects),
+		Viewports:   []ViewportReport{rep},
+	}
+	sarif, err := RenderSARIF(fullRep)
+	if err != nil || !bytes.Contains(sarif, []byte(`"2.1.0"`)) {
+		t.Fatalf("unexpected SARIF export: err=%v", err)
+	}
+	htmlOut := RenderHTMLReport(fullRep)
+	if !bytes.Contains(htmlOut, []byte("agenteye Visual Audit Report")) {
+		t.Fatalf("unexpected HTML export")
+	}
 }
