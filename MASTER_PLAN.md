@@ -170,7 +170,7 @@ agenteye cockpit --port 8484
 ## 6. Directory Structure
 
 ```
-B:\workgit\agenteye\
+agenteye/
 ├── cmd/
 │   └── agenteye/
 │       └── main.go                  # CLI entry point and commands
